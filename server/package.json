@@ -1,0 +1,15 @@
+{
+  "description": "Upgrading Self \u2013 Life OS Telegram bot + backend API (hosted on Render). Never Give Up. Keep Upgrading Yourself.",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "server.js",
+  "name": "upgrading-self-server",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/server.test.js test/telegram.test.js"
+  },
+  "type": "commonjs",
+  "version": "1.0.0"
+}
