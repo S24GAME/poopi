@@ -471,20 +471,30 @@ fun DashboardScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text("Pillar: ${chosenPillar.key}", style = MaterialTheme.typography.labelMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(LifePillarKey.LEARNING, LifePillarKey.FITNESS, LifePillarKey.FINANCE, LifePillarKey.DISCIPLINE).forEach { pk ->
-                            FilterChip(
-                                selected = chosenPillar == pk,
-                                onClick = { chosenPillar = pk },
-                                label = { Text(pk.name.take(5)) }
-                            )
+                    Text(
+                        "Pillar: ${strings.pillarName(chosenPillar)}",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    // Every Life OS pillar can own a daily/weekly/monthly goal.
+                    LifePillarKey.entries
+                        .filter { settings.deenEnabled || it != LifePillarKey.DEEN }
+                        .chunked(3)
+                        .forEach { rowPillars ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                rowPillars.forEach { pk ->
+                                    FilterChip(
+                                        selected = chosenPillar == pk,
+                                        onClick = { chosenPillar = pk },
+                                        label = { Text(strings.pillarName(pk)) }
+                                    )
+                                }
+                            }
                         }
-                    }
                 }
             },
             confirmButton = {
                 Button(
+                    enabled = title.isNotBlank(),
                     onClick = {
                         viewModel.addGoal(title, chosenPillar, selectedCadence, 1.0, 45)
                         showAddGoalDialog = false
