@@ -214,6 +214,16 @@ fun PillarBentoCard(
                 )
             }
         }
+        if (pillar.aiFeedback.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = pillar.aiFeedback,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         if (pillar.achievementTitle.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
