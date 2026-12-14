@@ -1,0 +1,6 @@
+{
+  "name": "Upgrading Self",
+  "description": "AI-powered Life Operating System with Bento Dashboard, AI Life Coach, Learning, Career, Finance, Fitness Pose Tracking, Self Defense, Screen Control, and Deen progress.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

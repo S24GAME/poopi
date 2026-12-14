@@ -1,0 +1,251 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Root user profile, overall Life OS progression, and synced preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "totalXp": { "type": "integer", "description": "Total accumulated Life XP." },
+        "overallLevel": { "type": "integer", "description": "Overall Life OS level." },
+        "overallStreak": { "type": "integer", "description": "Consecutive active days streak." },
+        "coachPersonality": { "type": "string", "enum": ["CALM_MENTOR", "FRIENDLY", "STRICT_COACH"] },
+        "roastMode": { "type": "boolean", "description": "Whether light-hearted roast mode is enabled." },
+        "deenEnabled": { "type": "boolean", "description": "Whether the Islamic (Deen) module is visible." },
+        "languageCode": { "type": "string", "enum": ["en", "bn", "ur"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "totalXp", "overallLevel", "overallStreak", "coachPersonality", "roastMode", "deenEnabled", "languageCode", "createdAt", "updatedAt"]
+    },
+    "PillarState": {
+      "title": "PillarState",
+      "description": "Progress, XP, level, streak, AI feedback, and achievement for a Life OS pillar.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pillarKey": { "type": "string" },
+        "xp": { "type": "integer" },
+        "level": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "dailyProgress": { "type": "number" },
+        "weeklyProgress": { "type": "number" },
+        "monthlyProgress": { "type": "number" },
+        "aiFeedback": { "type": "string" },
+        "achievementTitle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "pillarKey", "xp", "level", "streak", "dailyProgress", "weeklyProgress", "monthlyProgress", "aiFeedback", "achievementTitle", "createdAt", "updatedAt"]
+    },
+    "LifeGoal": {
+      "title": "LifeGoal",
+      "description": "Daily, weekly, or monthly user goal or gamified challenge.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pillarKey": { "type": "string" },
+        "title": { "type": "string" },
+        "cadence": { "type": "string", "enum": ["DAILY", "WEEKLY", "MONTHLY"] },
+        "targetValue": { "type": "number" },
+        "currentValue": { "type": "number" },
+        "xpReward": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "pillarKey", "title", "cadence", "targetValue", "currentValue", "xpReward", "completed", "createdAt", "updatedAt"]
+    },
+    "LearningRecord": {
+      "title": "LearningRecord",
+      "description": "Tracked course, reading item, or skill progress in the Learning module.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "resourceUrl": { "type": "string" },
+        "progressPct": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "progressPct", "createdAt", "updatedAt"]
+    },
+    "CareerRecord": {
+      "title": "CareerRecord",
+      "description": "Resume draft, portfolio project, job/internship/scholarship tracker, or business plan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "entryType": { "type": "string" },
+        "title": { "type": "string" },
+        "organization": { "type": "string" },
+        "status": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "entryType", "title", "status", "createdAt", "updatedAt"]
+    },
+    "FinanceRecord": {
+      "title": "FinanceRecord",
+      "description": "Income, expense, budget, savings goal, emergency fund, asset, or liability entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["INCOME", "EXPENSE", "BUDGET", "SAVINGS_GOAL", "EMERGENCY_FUND", "ASSET", "LIABILITY"] },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "amount": { "type": "number" },
+        "targetAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "entryType", "category", "title", "amount", "createdAt", "updatedAt"]
+    },
+    "WorkoutRecord": {
+      "title": "WorkoutRecord",
+      "description": "Logged workout session including progressive overload and optional pose-detected reps.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "planType": { "type": "string", "enum": ["HOME", "GYM", "STRENGTH", "CAMERA_POSE"] },
+        "exerciseName": { "type": "string" },
+        "sets": { "type": "integer" },
+        "reps": { "type": "integer" },
+        "weightKg": { "type": "number" },
+        "postureScore": { "type": "integer" },
+        "calories": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "planType", "exerciseName", "sets", "reps", "weightKg", "postureScore", "calories", "createdAt", "updatedAt"]
+    },
+    "DeenDayRecord": {
+      "title": "DeenDayRecord",
+      "description": "Daily Islamic progress for prayers, Quran pages, Tasbih count, and Islamic goals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "prayersMask": { "type": "integer" },
+        "quranPages": { "type": "integer" },
+        "tasbihCount": { "type": "integer" },
+        "islamicGoal": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "prayersMask", "quranPages", "tasbihCount", "createdAt", "updatedAt"]
+    },
+    "CoachMessageRecord": {
+      "title": "CoachMessageRecord",
+      "description": "Persisted AI Life Coach conversation history for goal memory.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "MODEL"] },
+        "content": { "type": "string" },
+        "personality": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "personality", "createdAt", "updatedAt"]
+    },
+    "HealthMetricRecord": {
+      "title": "HealthMetricRecord",
+      "description": "Daily hydration, sleep, and nutrition summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "waterMl": { "type": "integer" },
+        "sleepHours": { "type": "number" },
+        "calories": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "waterMl", "sleepHours", "calories", "createdAt", "updatedAt"]
+    },
+    "FocusSessionRecord": {
+      "title": "FocusSessionRecord",
+      "description": "Screen control focus session and AI distraction report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "distractionsBlocked": { "type": "integer" },
+        "focusModeLabel": { "type": "string" },
+        "aiDistractionNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "durationMinutes", "distractionsBlocked", "focusModeLabel", "createdAt", "updatedAt"]
+    },
+    "SafetyContactRecord": {
+      "title": "SafetyContactRecord",
+      "description": "Trusted emergency contact for Self Defense SOS.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contactName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "relation": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "contactName", "phoneNumber", "relation", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user Life OS profile and synced configuration."
+    },
+    "/users/{userId}/pillars/{pillarId}": {
+      "schema": { "$ref": "#/entities/PillarState" },
+      "description": "Per-user Life OS pillar progress snapshots."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/LifeGoal" },
+      "description": "Per-user daily, weekly, and monthly goals."
+    },
+    "/users/{userId}/learning/{itemId}": {
+      "schema": { "$ref": "#/entities/LearningRecord" },
+      "description": "Per-user learning courses, books, and skill trackers."
+    },
+    "/users/{userId}/career/{itemId}": {
+      "schema": { "$ref": "#/entities/CareerRecord" },
+      "description": "Per-user career items (resume, portfolio, jobs, scholarships)."
+    },
+    "/users/{userId}/finance/{entryId}": {
+      "schema": { "$ref": "#/entities/FinanceRecord" },
+      "description": "Per-user financial logs and goals."
+    },
+    "/users/{userId}/workouts/{logId}": {
+      "schema": { "$ref": "#/entities/WorkoutRecord" },
+      "description": "Per-user workout and pose-tracking records."
+    },
+    "/users/{userId}/deen/{dateKey}": {
+      "schema": { "$ref": "#/entities/DeenDayRecord" },
+      "description": "Per-user daily Islamic (Deen) progress logs."
+    },
+    "/users/{userId}/coach_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/CoachMessageRecord" },
+      "description": "Per-user AI Life Coach conversation memory."
+    },
+    "/users/{userId}/health_logs/{logId}": {
+      "schema": { "$ref": "#/entities/HealthMetricRecord" },
+      "description": "Per-user hydration, sleep, and nutrition logs."
+    },
+    "/users/{userId}/focus_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSessionRecord" },
+      "description": "Per-user screen control focus sessions."
+    },
+    "/users/{userId}/safety_contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/SafetyContactRecord" },
+      "description": "Per-user emergency contacts for Self Defense SOS."
+    }
+  }
+}

@@ -1,0 +1,350 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.totalXp is int && data.totalXp >= 0 &&
+        data.overallLevel is int && data.overallLevel >= 1 &&
+        data.overallStreak is int && data.overallStreak >= 0 &&
+        data.coachPersonality in ['CALM_MENTOR', 'FRIENDLY', 'STRICT_COACH'] &&
+        data.roastMode is bool &&
+        data.deenEnabled is bool &&
+        data.languageCode in ['en', 'bn', 'ur'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPillarState(data, userId) {
+      return data.userId == userId &&
+        data.pillarKey is string && data.pillarKey.size() >= 1 && data.pillarKey.size() <= 40 &&
+        data.xp is int && data.xp >= 0 &&
+        data.level is int && data.level >= 1 &&
+        data.streak is int && data.streak >= 0 &&
+        data.dailyProgress is number && data.dailyProgress >= 0 && data.dailyProgress <= 1 &&
+        data.weeklyProgress is number && data.weeklyProgress >= 0 && data.weeklyProgress <= 1 &&
+        data.monthlyProgress is number && data.monthlyProgress >= 0 && data.monthlyProgress <= 1 &&
+        data.aiFeedback is string && data.aiFeedback.size() <= 1000 &&
+        data.achievementTitle is string && data.achievementTitle.size() <= 120 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLifeGoal(data, userId) {
+      return data.userId == userId &&
+        data.pillarKey is string && data.pillarKey.size() >= 1 && data.pillarKey.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.cadence in ['DAILY', 'WEEKLY', 'MONTHLY'] &&
+        data.targetValue is number && data.targetValue > 0 &&
+        data.currentValue is number && data.currentValue >= 0 &&
+        data.xpReward is int && data.xpReward >= 0 && data.xpReward <= 10000 &&
+        data.completed is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLearningRecord(data, userId) {
+      return data.userId == userId &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.progressPct is int && data.progressPct >= 0 && data.progressPct <= 100 &&
+        (!('resourceUrl' in data) || (data.resourceUrl is string && data.resourceUrl.size() <= 400)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCareerRecord(data, userId) {
+      return data.userId == userId &&
+        data.entryType is string && data.entryType.size() >= 1 && data.entryType.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.status is string && data.status.size() >= 1 && data.status.size() <= 40 &&
+        (!('organization' in data) || (data.organization is string && data.organization.size() <= 160)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFinanceRecord(data, userId) {
+      return data.userId == userId &&
+        data.entryType in ['INCOME', 'EXPENSE', 'BUDGET', 'SAVINGS_GOAL', 'EMERGENCY_FUND', 'ASSET', 'LIABILITY'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.amount is number && data.amount >= 0 &&
+        (!('targetAmount' in data) || (data.targetAmount is number && data.targetAmount >= 0)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorkoutRecord(data, userId) {
+      return data.userId == userId &&
+        data.planType in ['HOME', 'GYM', 'STRENGTH', 'CAMERA_POSE'] &&
+        data.exerciseName is string && data.exerciseName.size() >= 1 && data.exerciseName.size() <= 120 &&
+        data.sets is int && data.sets >= 0 && data.sets <= 100 &&
+        data.reps is int && data.reps >= 0 && data.reps <= 1000 &&
+        data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 1000 &&
+        data.postureScore is int && data.postureScore >= 0 && data.postureScore <= 100 &&
+        data.calories is int && data.calories >= 0 && data.calories <= 10000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDeenDayRecord(data, userId) {
+      return data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() >= 1 && data.dateKey.size() <= 20 &&
+        data.prayersMask is int && data.prayersMask >= 0 && data.prayersMask <= 31 &&
+        data.quranPages is int && data.quranPages >= 0 && data.quranPages <= 1000 &&
+        data.tasbihCount is int && data.tasbihCount >= 0 && data.tasbihCount <= 100000 &&
+        (!('islamicGoal' in data) || (data.islamicGoal is string && data.islamicGoal.size() <= 200)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCoachMessage(data, userId) {
+      return data.userId == userId &&
+        data.role in ['USER', 'MODEL'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 8000 &&
+        data.personality is string && data.personality.size() >= 1 && data.personality.size() <= 40 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHealthMetric(data, userId) {
+      return data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() >= 1 && data.dateKey.size() <= 20 &&
+        data.waterMl is int && data.waterMl >= 0 && data.waterMl <= 20000 &&
+        data.sleepHours is number && data.sleepHours >= 0 && data.sleepHours <= 24 &&
+        data.calories is int && data.calories >= 0 && data.calories <= 20000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFocusSession(data, userId) {
+      return data.userId == userId &&
+        data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 1440 &&
+        data.distractionsBlocked is int && data.distractionsBlocked >= 0 && data.distractionsBlocked <= 10000 &&
+        data.focusModeLabel is string && data.focusModeLabel.size() >= 1 && data.focusModeLabel.size() <= 80 &&
+        (!('aiDistractionNote' in data) || (data.aiDistractionNote is string && data.aiDistractionNote.size() <= 2000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSafetyContact(data, userId) {
+      return data.userId == userId &&
+        data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 80 &&
+        data.phoneNumber is string && data.phoneNumber.size() >= 3 && data.phoneNumber.size() <= 30 &&
+        data.relation is string && data.relation.size() >= 1 && data.relation.size() <= 40 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'totalXp', 'overallLevel', 'overallStreak', 'coachPersonality', 'roastMode', 'deenEnabled', 'languageCode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'totalXp', 'overallLevel', 'overallStreak', 'coachPersonality', 'roastMode', 'deenEnabled', 'languageCode', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'totalXp', 'overallLevel', 'overallStreak', 'coachPersonality', 'roastMode', 'deenEnabled', 'languageCode', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /pillars/{pillarId} {
+        allow get: if isOwner(userId) && isValidId(pillarId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(pillarId) &&
+          incoming().keys().hasAll(['userId', 'pillarKey', 'xp', 'level', 'streak', 'dailyProgress', 'weeklyProgress', 'monthlyProgress', 'aiFeedback', 'achievementTitle', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'pillarKey', 'xp', 'level', 'streak', 'dailyProgress', 'weeklyProgress', 'monthlyProgress', 'aiFeedback', 'achievementTitle', 'createdAt', 'updatedAt']) &&
+          isValidPillarState(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(pillarId) &&
+          isValidPillarState(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['pillarKey', 'xp', 'level', 'streak', 'dailyProgress', 'weeklyProgress', 'monthlyProgress', 'aiFeedback', 'achievementTitle', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(pillarId);
+      }
+
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(goalId) &&
+          incoming().keys().hasAll(['userId', 'pillarKey', 'title', 'cadence', 'targetValue', 'currentValue', 'xpReward', 'completed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'pillarKey', 'title', 'cadence', 'targetValue', 'currentValue', 'xpReward', 'completed', 'createdAt', 'updatedAt']) &&
+          isValidLifeGoal(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(goalId) &&
+          isValidLifeGoal(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['pillarKey', 'title', 'cadence', 'targetValue', 'currentValue', 'xpReward', 'completed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      match /learning/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+          incoming().keys().hasAll(['userId', 'category', 'title', 'progressPct', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'category', 'title', 'resourceUrl', 'progressPct', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidLearningRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+          isValidLearningRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'resourceUrl', 'progressPct', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /career/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+          incoming().keys().hasAll(['userId', 'entryType', 'title', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'entryType', 'title', 'organization', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidCareerRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+          isValidCareerRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['entryType', 'title', 'organization', 'status', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /finance/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+          incoming().keys().hasAll(['userId', 'entryType', 'category', 'title', 'amount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'entryType', 'category', 'title', 'amount', 'targetAmount', 'createdAt', 'updatedAt']) &&
+          isValidFinanceRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(entryId) &&
+          isValidFinanceRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['entryType', 'category', 'title', 'amount', 'targetAmount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /workouts/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'planType', 'exerciseName', 'sets', 'reps', 'weightKg', 'postureScore', 'calories', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'planType', 'exerciseName', 'sets', 'reps', 'weightKg', 'postureScore', 'calories', 'createdAt', 'updatedAt']) &&
+          isValidWorkoutRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(logId) &&
+          isValidWorkoutRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['planType', 'exerciseName', 'sets', 'reps', 'weightKg', 'postureScore', 'calories', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /deen/{dateKey} {
+        allow get: if isOwner(userId) && isValidId(dateKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(dateKey) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'prayersMask', 'quranPages', 'tasbihCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'prayersMask', 'quranPages', 'tasbihCount', 'islamicGoal', 'createdAt', 'updatedAt']) &&
+          isValidDeenDayRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(dateKey) &&
+          isValidDeenDayRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'prayersMask', 'quranPages', 'tasbihCount', 'islamicGoal', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(dateKey);
+      }
+
+      match /coach_messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'role', 'content', 'personality', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'role', 'content', 'personality', 'createdAt', 'updatedAt']) &&
+          isValidCoachMessage(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(messageId) &&
+          isValidCoachMessage(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['content', 'personality', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /health_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'waterMl', 'sleepHours', 'calories', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'waterMl', 'sleepHours', 'calories', 'createdAt', 'updatedAt']) &&
+          isValidHealthMetric(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(logId) &&
+          isValidHealthMetric(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'waterMl', 'sleepHours', 'calories', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /focus_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().keys().hasAll(['userId', 'durationMinutes', 'distractionsBlocked', 'focusModeLabel', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'durationMinutes', 'distractionsBlocked', 'focusModeLabel', 'aiDistractionNote', 'createdAt', 'updatedAt']) &&
+          isValidFocusSession(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(sessionId) &&
+          isValidFocusSession(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['durationMinutes', 'distractionsBlocked', 'focusModeLabel', 'aiDistractionNote', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /safety_contacts/{contactId} {
+        allow get: if isOwner(userId) && isValidId(contactId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(contactId) &&
+          incoming().keys().hasAll(['userId', 'contactName', 'phoneNumber', 'relation', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'contactName', 'phoneNumber', 'relation', 'createdAt', 'updatedAt']) &&
+          isValidSafetyContact(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(contactId) &&
+          isValidSafetyContact(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['contactName', 'phoneNumber', 'relation', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(contactId);
+      }
+    }
+  }
+}
