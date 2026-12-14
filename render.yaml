@@ -1,0 +1,33 @@
+# Render Blueprint for Upgrading Self – Life OS
+# Render hosts the backend API + landing page in /server.
+# The Android app itself is built by GitHub Actions (see .github/workflows/android.yml)
+# and can call this service for AI coaching / daily plans.
+#
+# Deploy: Render Dashboard -> New -> Blueprint -> connect this repository.
+# Then set GEMINI_API_KEY in the Render dashboard (never commit it).
+services:
+  - type: web
+    name: upgrading-self
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      # Optional: enables real Gemini AI coaching. Without it, the API
+      # still works with the built-in rule-based coach.
+      - key: GEMINI_API_KEY
+        sync: false
+      # Telegram bot token from @BotFather. Set it in the Render dashboard,
+      # never commit it and never share it in chat.
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      # Verifies webhook requests really come from Telegram.
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
