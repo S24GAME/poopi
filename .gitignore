@@ -18,3 +18,11 @@ local.properties
 debug.keystore
 .android-preview/
 *-debug.log
+# Signing material must never be committed
+*.jks
+*.keystore
+key.properties
+
+# Render / Node backend
+node_modules/
+server/.env
