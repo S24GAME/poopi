@@ -46,6 +46,7 @@ fun ModuleLauncherScreen(
         if (deenEnabled) {
             add(ModuleTile("deen", strings.deenModule, "Prayer Times, Quran, Hadith, Tasbih", Icons.Rounded.Mosque, accents.violet))
         }
+        add(ModuleTile("habits", "Habit Tracker", "2027 won't be ordinary — daily habits, scores & graph", Icons.Rounded.CheckCircle, accents.emerald))
         add(ModuleTile("gamification", strings.gamification, "XP, Levels, Challenges & Rewards", Icons.Rounded.EmojiEvents, accents.amber))
         add(ModuleTile("analytics", strings.navAnalytics, "Daily, Weekly, Monthly, Yearly Charts", Icons.Rounded.Insights, accents.cyan))
     }

@@ -36,7 +36,8 @@ import com.example.ui.theme.LocalLifeOsAccents
 fun AuthScreen(
     selectedLanguage: AppLanguage,
     onSelectLanguage: (AppLanguage) -> Unit,
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onGuest: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -218,6 +219,13 @@ fun AuthScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onGuest,
+                    modifier = Modifier.fillMaxWidth().height(50.dp).testTag("guest_button")
+                ) {
+                    Text("Continue as Guest (offline)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(8.dp))
             }

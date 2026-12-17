@@ -14,8 +14,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
 class FirestoreSyncManager(
-    private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val db: FirebaseFirestore?,
+    private val auth: FirebaseAuth? = try { Firebase.auth } catch (e: Exception) { null }
 ) {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
@@ -24,7 +24,7 @@ class FirestoreSyncManager(
     )
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid
+        return auth?.currentUser?.uid
             ?: throw IllegalStateException("User must be signed in with Google before syncing with Firestore.")
     }
 
@@ -81,7 +81,7 @@ class FirestoreSyncManager(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
         val safeName = displayName.trim().ifBlank { "Life OS Explorer" }.take(80)
-        val docRef = db.collection("users").document(uid)
+        val docRef = db!!.collection("users").document(uid)
         val updateMap = mapOf(
             "displayName" to safeName,
             "totalXp" to totalXp.coerceAtLeast(0),
@@ -99,7 +99,7 @@ class FirestoreSyncManager(
     suspend fun syncPillar(pillar: PillarEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != pillar.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("pillars").document(pillar.pillarKey)
+        val docRef = db!!.collection("users").document(uid).collection("pillars").document(pillar.pillarKey)
         val updateMap = mapOf(
             "pillarKey" to pillar.pillarKey.take(40),
             "xp" to pillar.xp.coerceAtLeast(0),
@@ -118,7 +118,7 @@ class FirestoreSyncManager(
     suspend fun syncGoal(goal: GoalEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != goal.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("goals").document(goal.id)
+        val docRef = db!!.collection("users").document(uid).collection("goals").document(goal.id)
         val updateMap = mapOf(
             "pillarKey" to goal.pillarKey.take(40),
             "title" to goal.title.ifBlank { "Goal" }.take(160),
@@ -135,14 +135,14 @@ class FirestoreSyncManager(
     suspend fun deleteGoal(userId: String, goalId: String): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != userId) return Result.failure(IllegalStateException("Cross-user delete rejected"))
-        val docRef = db.collection("users").document(uid).collection("goals").document(goalId)
+        val docRef = db!!.collection("users").document(uid).collection("goals").document(goalId)
         return deleteDoc(docRef, docRef.path)
     }
 
     suspend fun syncLearning(item: LearningEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != item.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("learning").document(item.id)
+        val docRef = db!!.collection("users").document(uid).collection("learning").document(item.id)
         val updateMap = mapOf(
             "category" to item.category.ifBlank { "Coding" }.take(40),
             "title" to item.title.ifBlank { "Learning Topic" }.take(160),
@@ -157,14 +157,14 @@ class FirestoreSyncManager(
     suspend fun deleteLearning(userId: String, itemId: String): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != userId) return Result.failure(IllegalStateException("Cross-user delete rejected"))
-        val docRef = db.collection("users").document(uid).collection("learning").document(itemId)
+        val docRef = db!!.collection("users").document(uid).collection("learning").document(itemId)
         return deleteDoc(docRef, docRef.path)
     }
 
     suspend fun syncCareer(item: CareerEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != item.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("career").document(item.id)
+        val docRef = db!!.collection("users").document(uid).collection("career").document(item.id)
         val updateMap = mapOf(
             "entryType" to item.entryType.ifBlank { "JOB" }.take(40),
             "title" to item.title.ifBlank { "Opportunity" }.take(160),
@@ -179,14 +179,14 @@ class FirestoreSyncManager(
     suspend fun deleteCareer(userId: String, itemId: String): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != userId) return Result.failure(IllegalStateException("Cross-user delete rejected"))
-        val docRef = db.collection("users").document(uid).collection("career").document(itemId)
+        val docRef = db!!.collection("users").document(uid).collection("career").document(itemId)
         return deleteDoc(docRef, docRef.path)
     }
 
     suspend fun syncFinance(entry: FinanceEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != entry.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("finance").document(entry.id)
+        val docRef = db!!.collection("users").document(uid).collection("finance").document(entry.id)
         val allowed = setOf("INCOME", "EXPENSE", "BUDGET", "SAVINGS_GOAL", "EMERGENCY_FUND", "ASSET", "LIABILITY")
         val updateMap = mapOf(
             "entryType" to entry.entryType.takeIf { it in allowed }.orEmpty().ifBlank { "EXPENSE" },
@@ -202,14 +202,14 @@ class FirestoreSyncManager(
     suspend fun deleteFinance(userId: String, entryId: String): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != userId) return Result.failure(IllegalStateException("Cross-user delete rejected"))
-        val docRef = db.collection("users").document(uid).collection("finance").document(entryId)
+        val docRef = db!!.collection("users").document(uid).collection("finance").document(entryId)
         return deleteDoc(docRef, docRef.path)
     }
 
     suspend fun syncWorkout(workout: WorkoutEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != workout.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("workouts").document(workout.id)
+        val docRef = db!!.collection("users").document(uid).collection("workouts").document(workout.id)
         val allowed = setOf("HOME", "GYM", "STRENGTH", "CAMERA_POSE")
         val updateMap = mapOf(
             "planType" to workout.planType.takeIf { it in allowed }.orEmpty().ifBlank { "HOME" },
@@ -227,7 +227,7 @@ class FirestoreSyncManager(
     suspend fun syncHealth(metric: HealthMetricEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != metric.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("health_logs").document(metric.dateKey)
+        val docRef = db!!.collection("users").document(uid).collection("health_logs").document(metric.dateKey)
         val updateMap = mapOf(
             "dateKey" to metric.dateKey.take(20),
             "waterMl" to metric.waterMl.coerceIn(0, 20000),
@@ -241,7 +241,7 @@ class FirestoreSyncManager(
     suspend fun syncDeen(day: DeenDayEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != day.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("deen").document(day.dateKey)
+        val docRef = db!!.collection("users").document(uid).collection("deen").document(day.dateKey)
         val updateMap = mapOf(
             "dateKey" to day.dateKey.take(20),
             "prayersMask" to day.prayersMask.coerceIn(0, 31),
@@ -256,7 +256,7 @@ class FirestoreSyncManager(
     suspend fun syncCoachMessage(msg: CoachMessageEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != msg.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("coach_messages").document(msg.id)
+        val docRef = db!!.collection("users").document(uid).collection("coach_messages").document(msg.id)
         val updateMap = mapOf(
             "content" to msg.content.ifBlank { "..." }.take(8000),
             "personality" to msg.personality.take(40)
@@ -271,7 +271,7 @@ class FirestoreSyncManager(
     suspend fun syncFocusSession(session: FocusSessionEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != session.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("focus_sessions").document(session.id)
+        val docRef = db!!.collection("users").document(uid).collection("focus_sessions").document(session.id)
         val updateMap = mapOf(
             "durationMinutes" to session.durationMinutes.coerceIn(0, 1440),
             "distractionsBlocked" to session.distractionsBlocked.coerceIn(0, 10000),
@@ -285,7 +285,7 @@ class FirestoreSyncManager(
     suspend fun syncSafetyContact(contact: SafetyContactEntity): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != contact.userId) return Result.failure(IllegalStateException("Cross-user sync rejected"))
-        val docRef = db.collection("users").document(uid).collection("safety_contacts").document(contact.id)
+        val docRef = db!!.collection("users").document(uid).collection("safety_contacts").document(contact.id)
         val updateMap = mapOf(
             "contactName" to contact.contactName.ifBlank { "Contact" }.take(80),
             "phoneNumber" to contact.phoneNumber.ifBlank { "000" }.take(30),
@@ -298,7 +298,7 @@ class FirestoreSyncManager(
     suspend fun deleteSafetyContact(userId: String, contactId: String): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (uid != userId) return Result.failure(IllegalStateException("Cross-user delete rejected"))
-        val docRef = db.collection("users").document(uid).collection("safety_contacts").document(contactId)
+        val docRef = db!!.collection("users").document(uid).collection("safety_contacts").document(contactId)
         return deleteDoc(docRef, docRef.path)
     }
 
@@ -310,7 +310,7 @@ class FirestoreSyncManager(
         if (uid != userId) return Result.failure(IllegalStateException("Cross-user pull rejected"))
         return try {
             var pulled = 0
-            val userRef = db.collection("users").document(uid)
+            val userRef = db!!.collection("users").document(uid)
 
             val pillarsSnap = userRef.collection("pillars").get().await()
             pillarsSnap.documents.forEach { doc ->

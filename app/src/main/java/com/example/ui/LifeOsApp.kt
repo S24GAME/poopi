@@ -54,6 +54,7 @@ import kotlinx.serialization.Serializable
 @Serializable object RouteVoiceCoach
 @Serializable object RouteDeen
 @Serializable object RouteGamification
+@Serializable object RouteHabits
 
 @Composable
 fun LifeOsApp() {
@@ -63,7 +64,14 @@ fun LifeOsApp() {
 
     val prefs = remember { PreferencesStore(appContext) }
     val rootSettings by prefs.settingsFlow.collectAsStateWithLifecycle(initialValue = UserSettings())
-    val user by remember { Firebase.auth.authStateFlow() }.collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    val firebaseReady = remember {
+        try { com.google.firebase.FirebaseApp.getApps(appContext).isNotEmpty() } catch (e: Exception) { false }
+    }
+    var guestMode by remember { mutableStateOf(!firebaseReady) }
+    val user by remember {
+        if (firebaseReady) Firebase.auth.authStateFlow()
+        else kotlinx.coroutines.flow.flowOf<com.google.firebase.auth.FirebaseUser?>(null)
+    }.collectAsStateWithLifecycle(initialValue = if (firebaseReady) Firebase.auth.currentUser else null)
 
     val strings = remember(rootSettings.language) { stringsFor(rootSettings.language) }
     val layoutDir = if (rootSettings.language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -74,13 +82,18 @@ fun LifeOsApp() {
     ) {
         UpgradingSelfTheme(darkTheme = rootSettings.darkTheme) {
             val currentUser = user
-            if (currentUser == null) {
+            if (currentUser == null && guestMode) {
+                key("guest") {
+                    AuthenticatedLifeOsShell(uid = "guest", displayName = "Builder", prefs = prefs)
+                }
+            } else if (currentUser == null) {
                 AuthScreen(
                     selectedLanguage = rootSettings.language,
                     onSelectLanguage = { lang ->
                         scope.launch { prefs.setLanguage(lang) }
                     },
-                    onAuthSuccess = { }
+                    onAuthSuccess = { },
+                    onGuest = { guestMode = true }
                 )
             } else {
                 key(currentUser.uid) {
@@ -114,9 +127,12 @@ private fun AuthenticatedLifeOsShell(
 
     val repository = remember(uid) {
         val dao = LifeOsDatabase.getInstance(appContext).dao()
-        val dbId = appContext.getString(R.string.firestore_database_id)
-        val firestore = FirebaseFirestore.getInstance(dbId)
-        val syncManager = FirestoreSyncManager(firestore)
+        val syncManager = try {
+            val dbId = appContext.getString(R.string.firestore_database_id)
+            FirestoreSyncManager(FirebaseFirestore.getInstance(dbId))
+        } catch (e: Exception) {
+            FirestoreSyncManager(null)
+        }
         LifeOsRepository(dao, syncManager, prefs)
     }
     val aiService = remember { GeminiAiService() }
@@ -181,6 +197,7 @@ private fun AuthenticatedLifeOsShell(
             "voice_coach" -> navController.navigate(RouteVoiceCoach) { launchSingleTop = true }
             "deen" -> navController.navigate(RouteDeen) { launchSingleTop = true }
             "gamification" -> navController.navigate(RouteGamification) { launchSingleTop = true }
+            "habits" -> navController.navigate(RouteHabits) { launchSingleTop = true }
             else -> navigateTopLevel(RouteDashboard)
         }
     }
@@ -330,6 +347,11 @@ private fun AuthenticatedLifeOsShell(
                         composable<RouteGamification> {
                             GamificationScreen(
                                 viewModel = lifeViewModel,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable<RouteHabits> {
+                            HabitTrackerScreen(
                                 onBack = { navController.popBackStack() }
                             )
                         }
