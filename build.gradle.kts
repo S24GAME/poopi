@@ -9,7 +9,7 @@ plugins {
 
 // TEMP DIAGNOSTIC: surface build errors as GitHub annotations (remove after fix)
 try {
-    val lm = gradle.services.get(org.gradle.internal.logging.LoggingManagerInternal::class.java)
+    val lm = (gradle as org.gradle.api.internal.GradleInternal).services.get(org.gradle.internal.logging.LoggingManagerInternal::class.java)
     lm.addOutputEventListener(object : org.gradle.internal.logging.events.OutputEventListener {
         override fun onOutput(event: org.gradle.internal.logging.events.OutputEvent) {
             val msg = (event as? org.gradle.internal.logging.events.LogEvent)?.message ?: return
