@@ -12,10 +12,8 @@ import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
-import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
-import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -85,24 +83,18 @@ class GeminiAiService {
 
     private fun createTextModel(
         modelName: String,
-        level: ThinkingLevel,
         systemPrompt: String? = null
     ): GenerativeModel = Firebase.ai.generativeModel(
         modelName = modelName,
-        generationConfig = generationConfig {
-            thinkingConfig = thinkingConfig {
-                thinkingLevel = level
-            }
-        },
         systemInstruction = systemPrompt?.let { content { text(it) } }
     )
 
     private val primaryTextModel by lazy {
-        createTextModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+        createTextModel("gemini-4-hydrogen")
     }
 
     private val fallbackTextModel by lazy {
-        createTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+        createTextModel("gemini-3.5-flash-lite")
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -182,8 +174,8 @@ class GeminiAiService {
         lifeSnapshot: String
     ): Flow<String> = flow {
         val sys = buildCoachSystemInstruction(personality, roastMode, language, lifeSnapshot)
-        val primary = createTextModel("gemini-4-hydrogen", ThinkingLevel.LOW, sys)
-        val fallback = createTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, sys)
+        val primary = createTextModel("gemini-4-hydrogen", sys)
+        val fallback = createTextModel("gemini-3.5-flash-lite", sys)
 
         val historyContent: List<Content> = historyPairs.takeLast(12).map { (role, text) ->
             val mappedRole = if (role == "USER") "user" else "model"
@@ -232,7 +224,6 @@ class GeminiAiService {
                 responseMimeType = "application/json"
                 responseSchema = schema
                 maxOutputTokens = 4096
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
             }
         )
         val fallback = Firebase.ai.generativeModel(
@@ -241,7 +232,6 @@ class GeminiAiService {
                 responseMimeType = "application/json"
                 responseSchema = schema
                 maxOutputTokens = 4096
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
             }
         )
         val prompt = """
@@ -292,7 +282,6 @@ class GeminiAiService {
                 responseMimeType = "application/json"
                 responseSchema = planSchema
                 maxOutputTokens = 4096
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
             }
         )
         val fallback = Firebase.ai.generativeModel(
@@ -301,7 +290,6 @@ class GeminiAiService {
                 responseMimeType = "application/json"
                 responseSchema = planSchema
                 maxOutputTokens = 4096
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
             }
         )
         val prompt = """
@@ -365,7 +353,6 @@ class GeminiAiService {
                 responseMimeType = "application/json"
                 responseSchema = packSchema
                 maxOutputTokens = 8192
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
             }
         )
         val fallback = Firebase.ai.generativeModel(
@@ -374,7 +361,6 @@ class GeminiAiService {
                 responseMimeType = "application/json"
                 responseSchema = packSchema
                 maxOutputTokens = 8192
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
             }
         )
         val prompt = """
@@ -425,8 +411,8 @@ class GeminiAiService {
         language: AppLanguage
     ): String {
         val sys = buildCoachSystemInstruction(personality, roastMode, language, "Direct module request")
-        val primary = createTextModel("gemini-4-hydrogen", ThinkingLevel.LOW, sys)
-        val fallback = createTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, sys)
+        val primary = createTextModel("gemini-4-hydrogen", sys)
+        val fallback = createTextModel("gemini-3.5-flash-lite", sys)
         return runWithFallback(primary, fallback) { model ->
             val sb = StringBuilder()
             model.generateContentStream(prompt).collect { sb.append(it.text.orEmpty()) }
