@@ -38,7 +38,7 @@ abstract class LifeOsDatabase : RoomDatabase() {
                     context.applicationContext,
                     LifeOsDatabase::class.java,
                     "upgrading_self_life_os.db"
-                ).fallbackToDestructiveMigration(dropAllTables = true).build().also {
+                ).fallbackToDestructiveMigration().build().also {
                     INSTANCE = it
                 }
             }
